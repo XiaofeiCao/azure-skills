@@ -83,6 +83,16 @@ For deep documentation on specific services:
 - File shares and Azure File Sync -> [Azure Files documentation](https://learn.microsoft.com/azure/storage/files/storage-files-introduction)
 - Queue patterns and poison handling -> [Queue Storage documentation](https://learn.microsoft.com/azure/storage/queues/storage-queues-introduction)
 
+## Authentication & SDK Best Practices
+
+When writing application code that connects to Azure Storage:
+
+- **Require official Azure Storage SDK + Microsoft Entra ID (`TokenCredential`) only.** Use `ManagedIdentityCredential` in Azure-hosted production and `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust) for local development, paired with least-privilege Azure RBAC (such as `Storage Blob Data Contributor` for read/write blob access).
+- **Never use key-based authentication, connection strings, account keys, or SAS tokens in production code — including optional runtime environment-variable fallback branches** (for example, `if (AZURE_STORAGE_CONNECTION_STRING)` or `StorageSharedKeyCredential` for Azurite/local development).
+- **For offline unit/integration tests without Azure access**, use an **injectable wrapper/test double around the official SDK client** (for example, a small storage interface around `BlobContainerClient` / `BlobClient`) rather than adding connection-string or key-based fallback paths.
+
+See [Authentication Best Practices](references/auth-best-practices.md) for language-specific credential patterns and the security checklist.
+
 ## SDK Quick References
 
 For building applications with Azure Storage SDKs, see the condensed guides:

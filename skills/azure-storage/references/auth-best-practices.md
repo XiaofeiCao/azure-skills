@@ -4,7 +4,9 @@
 
 ## Golden Rule
 
-Use **managed identities** and **Azure RBAC** in production. Reserve `DefaultAzureCredential` for **local development only**.
+Use **official Azure SDKs with Microsoft Entra ID (`TokenCredential`) only** and **Azure RBAC** (such as `Storage Blob Data Contributor` for Blob Storage read/write). Use **managed identities** (`ManagedIdentityCredential`) in Azure-hosted production and reserve `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust) for **local development only**.
+
+**Never use connection strings, shared account keys, or SAS tokens in production code — including optional runtime environment-variable fallback branches** (such as checking `AZURE_STORAGE_CONNECTION_STRING` or `StorageSharedKeyCredential` for Azurite or local development). Always authenticate SDK clients exclusively with `TokenCredential` and an account/service endpoint URI.
 
 ## Authentication by Environment
 
@@ -107,11 +109,19 @@ function getCredential() {
 }
 ```
 
+## Offline Testing & Local Development Without Secrets
+
+Do **not** add an optional `AZURE_STORAGE_CONNECTION_STRING`, `StorageSharedKeyCredential`, or SAS fallback branch in production client construction to support Azurite or offline runs.
+
+- **Local runs against Azure:** Configure the storage account endpoint URI (for example `https://<account>.blob.core.windows.net/`) with `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust) and assign your developer identity `Storage Blob Data Contributor`.
+- **Offline unit and integration tests:** Introduce an **injectable wrapper/test double around the official SDK client** (for example, an application-level interface wrapping `BlobContainerClient` / `BlobClient` operations) so production code stays strictly Entra ID-only while tests run deterministically in memory.
+
 ## Security Checklist
 
-- [ ] Use managed identity for all Azure-hosted apps
-- [ ] Never hardcode credentials, connection strings, or keys
-- [ ] Apply least-privilege RBAC roles at the narrowest scope
+- [ ] Use official Azure SDKs with Microsoft Entra ID (`TokenCredential`) only; use managed identity for all Azure-hosted apps
+- [ ] Never hardcode credentials, connection strings, or keys, and never add runtime env-var connection-string, shared-key, or SAS fallback branches (including for Azurite/local dev)
+- [ ] Use an injectable wrapper/test double around the official SDK client for offline tests
+- [ ] Apply least-privilege RBAC roles at the narrowest scope (e.g., `Storage Blob Data Contributor`)
 - [ ] Use `ManagedIdentityCredential` (not `DefaultAzureCredential`) in production
 - [ ] Store any required secrets in Azure Key Vault
 - [ ] Rotate secrets and certificates on a schedule
