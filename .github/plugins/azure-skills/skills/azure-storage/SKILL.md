@@ -83,6 +83,20 @@ For deep documentation on specific services:
 - File shares and Azure File Sync -> [Azure Files documentation](https://learn.microsoft.com/azure/storage/files/storage-files-introduction)
 - Queue patterns and poison handling -> [Queue Storage documentation](https://learn.microsoft.com/azure/storage/queues/storage-queues-introduction)
 
+## Authentication & SDK Best Practices
+
+When writing application code that connects to Azure Storage:
+
+- **Default to official Azure Storage SDKs + Microsoft Entra ID (`TokenCredential`) + least-privilege Azure RBAC** (such as `Storage Blob Data Contributor` for read/write blob access) with an account/service endpoint URI.
+- **Do not add unrequested connection-string, shared-key, or SAS fallback branches** (for example, optional `AZURE_STORAGE_CONNECTION_STRING` checks or `StorageSharedKeyCredential` fallbacks for Azurite/local development). Only use non-default authentication when explicitly required by the user:
+  - **Sovereign clouds:** Configure `AuthorityHost` / `AZURE_AUTHORITY_HOST` with Entra ID credentials.
+  - **Cross-cloud access:** Use a target-cloud Entra ID service principal (`ClientCertificateCredential` or `ClientSecretCredential` with the target `AuthorityHost`).
+  - **Explicitly requested delegated/secret access:** Use User Delegation SAS (Entra-backed) or Key Vault–backed secrets only when explicitly required.
+- **Production vs. local development credentials:** Use a single deterministic credential (`ManagedIdentityCredential` or `WorkloadIdentityCredential`) in Azure-hosted production. For local development, prefer `ChainedTokenCredential` (with explicit developer credentials) or a local-only/narrowed `DefaultAzureCredential` (for example, `DefaultAzureCredentialOptions` `Exclude*` flags or `AZURE_TOKEN_CREDENTIALS` in .NET `Azure.Identity` 1.16+; `DeveloperToolsCredential` in Rust).
+- **For offline unit/integration tests without Azure access**, use an **injectable wrapper/test double around the official SDK client** (for example, a small storage interface around `BlobContainerClient` / `BlobClient`) rather than adding connection-string or key-based fallback paths.
+
+See [Authentication Best Practices](references/auth-best-practices.md) for language-specific credential patterns and the security checklist.
+
 ## SDK Quick References
 
 For building applications with Azure Storage SDKs, see the condensed guides:
