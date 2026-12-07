@@ -11,28 +11,29 @@ cargo add azure_storage_blob azure_identity azure_core tokio
 Use released **stable `1.x` crates** (e.g., `azure_storage_blob = "1.1"`, `azure_identity = "1.0"`, `azure_core = "1.1"`). Avoid `-beta` prereleases and deprecated `0.x` crates (`azure_storage`, `azure_storage_blobs`, `azure_sdk_for_rust`).
 
 ## Quick Start
-Rust has no `DefaultAzureCredential`; select `DeveloperToolsCredential` for local development and `ManagedIdentityCredential` for Azure production:
+Rust has no `DefaultAzureCredential`; use `ManagedIdentityCredential` for Azure production and `DeveloperToolsCredential` for local development:
 
 ```rust
 use std::sync::Arc;
 use azure_core::credentials::TokenCredential;
 use azure_core::http::{RequestContent, Url};
 use azure_identity::{
-    DeveloperToolsCredential, ManagedIdentityCredential,
-    ManagedIdentityCredentialOptions, UserAssignedId,
+    ManagedIdentityCredential, ManagedIdentityCredentialOptions, UserAssignedId,
+    // DeveloperToolsCredential,
 };
 use azure_storage_blob::BlobServiceClient;
 
-// Local dev:
-let credential: Arc<dyn TokenCredential> = DeveloperToolsCredential::new(None)?;
-// Azure production (system-assigned, or user-assigned with ClientId):
-// let credential: Arc<dyn TokenCredential> = ManagedIdentityCredential::new(None)?;
+// Azure production (system-assigned managed identity):
+let credential: Arc<dyn TokenCredential> = ManagedIdentityCredential::new(None)?;
+// User-assigned managed identity:
 // let credential: Arc<dyn TokenCredential> = ManagedIdentityCredential::new(Some(
 //     ManagedIdentityCredentialOptions {
 //         user_assigned_id: Some(UserAssignedId::ClientId(client_id)),
 //         ..Default::default()
 //     },
 // ))?;
+// Local dev only (az login / azd auth login):
+// let credential: Arc<dyn TokenCredential> = DeveloperToolsCredential::new(None)?;
 
 // Preferred: BlobServiceClient -> blob_client (or 3-arg BlobClient::new(blob_url, Some(credential), None)?)
 let service_client = BlobServiceClient::new(Url::parse(account_url)?, Some(credential), None)?;
@@ -80,7 +81,8 @@ let result = blob_client.upload(RequestContent::from(data.to_vec()), Some(update
 Typed error handling (`StorageError::try_from` requires an owned `azure_core::Error`):
 ```rust
 use azure_core::http::StatusCode;
-use azure_storage_blob::models::{StorageError, StorageErrorCode};
+use azure_storage_blob::StorageError;
+use azure_storage_blob::models::StorageErrorCode;
 
 match blob_client.download(None).await {
     Ok(resp) => { /* use resp */ }
