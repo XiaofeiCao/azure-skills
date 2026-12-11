@@ -1,6 +1,6 @@
 ---
 name: python-appservice-deploy
-description: "Deploy Python (Flask/Django/FastAPI) code to Azure App Service Linux. WHEN: \"Flask App Service\", \"Django App Service\", \"FastAPI App Service\", \"deploy Python to App Service\". DO NOT USE FOR: Container Apps, Functions, non-Python, Terraform/Bicep/IaC, full infra — use azure-prepare."
+description: "Helper skill for python-appservice-deploy."
 license: MIT
 metadata:
   author: Microsoft
